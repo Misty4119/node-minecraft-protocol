@@ -6,6 +6,7 @@ const assert = require('power-assert')
 const { once } = require('events')
 const nbt = require('prismarine-nbt')
 const applyClientHelpers = require('./common/clientHelpers')
+const usesLoginOptions = require('../src/loginOptionsSupport')
 
 const { getPort } = require('./common/util')
 
@@ -414,6 +415,8 @@ for (const supportedVersion of mc.supportedVersions) {
         port: PORT
       })
       let serverPlayerDisconnected, serverClosed, clientClosed
+      let clientAuthError
+      const expectsClientAuthError = usesLoginOptions(version.minecraftVersion)
       server.on('connection', function (client) {
         client.on('end', function (reason) {
           serverPlayerDisconnected = true
@@ -435,6 +438,11 @@ for (const supportedVersion of mc.supportedVersions) {
           version: version.minecraftVersion,
           port: PORT
         })
+        if (expectsClientAuthError) {
+          client.on('error', (err) => {
+            clientAuthError = err
+          })
+        }
         client.on('end', () => {
           clientClosed = true
           console.log('Client closed')
@@ -444,6 +452,10 @@ for (const supportedVersion of mc.supportedVersions) {
       function checkFinish () {
         if (serverPlayerDisconnected && clientClosed && serverClosed) {
           console.log('Kick test is done')
+          if (expectsClientAuthError && clientAuthError?.message !== 'This server requires an authenticated Minecraft account') {
+            callOnce(done, clientAuthError || new Error('Expected the client to reject an unauthenticated login'))
+            return
+          }
           callOnce(done)
         }
       }
@@ -541,7 +553,7 @@ for (const supportedVersion of mc.supportedVersions) {
         client.writeBundle([
           ['update_time', version.majorVersion === '26.2'
             ? { gameTime: [0, 2], clockUpdates: [] }
-            : version.majorVersion === '26.3'
+            : version.majorVersion === '26.3' || version.majorVersion === '26.4' || version.majorVersion === '26.4.1'
               ? { age: 1, clockUpdates: [] }
               : { age: 1, time: 2 }],
           ['close_window', { windowId: 0 }]
