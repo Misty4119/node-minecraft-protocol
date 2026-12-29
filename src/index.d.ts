@@ -65,6 +65,7 @@ declare module 'minecraft-protocol' {
 			targetName: string,
 			verified?: boolean
 		}) => PromiseLike): this
+		/** System messages use positionId 1; action bar messages use positionId 2. */
 		on(event: 'systemChat', handler: (data: { positionId: number, formattedMessage: string }) => PromiseLike): this
 		// Emitted after the player enters the PLAY state and can send and recieve game packets
 		on(event: 'playerJoin', handler: () => void): this

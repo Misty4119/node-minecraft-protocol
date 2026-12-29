@@ -159,19 +159,28 @@ module.exports = function (client, options) {
     })
   })
 
-  client.on('system_chat', (packet) => {
+  function emitSystemChat (content, positionId) {
     client.emit('systemChat', {
-      positionId: packet.isActionBar ? 2 : 1,
-      formattedMessage: processMessage(packet.content)
+      positionId,
+      formattedMessage: processMessage(content)
     })
 
     client._lastChatHistory.push({
       type: 2, // System message
       message: {
-        decorated: packet.content
+        decorated: content
       },
       timestamp: Date.now()
     })
+  }
+
+  client.on('system_chat', (packet) => {
+    emitSystemChat(packet.content, packet.isActionBar ? 2 : 1)
+  })
+
+  // Java 26.4.1 has a dedicated action_bar packet instead of the system_chat flag.
+  client.on('action_bar', (packet) => {
+    emitSystemChat(packet.text, 2)
   })
 
   client.on('message_header', (packet) => { // [1.19.2]

@@ -304,6 +304,8 @@ Called when a system chat message arrives. A system chat message is any message 
 * formattedMessage -- (JSON) the chat message preformatted
 * positionId -- the chat type of the message. 1 for system chat and 2 for actionbar
 
+Java 26.4.1 sends action bar text in a separate `action_bar` packet; it is exposed through this same event with `positionId` 2.
+
 See the [chat example](https://github.com/PrismarineJS/node-minecraft-protocol/blob/master/examples/client_chat/client_chat.js#L1) for usage.
 
 ### per-packet events
