@@ -74,6 +74,7 @@ module.exports = function (client, options) {
         chatColors: clientSettings.chatColors ?? true,
         skinParts: clientSettings.skinParts ?? 127,
         mainHand: clientSettings.mainHand ?? 1,
+        particleStatus: clientSettings.particleStatus ?? 'all',
         enableTextFiltering: clientSettings.enableTextFiltering ?? false,
         enableServerListing: clientSettings.enableServerListing ?? true
       })

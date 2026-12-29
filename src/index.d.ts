@@ -7,7 +7,7 @@ import { Agent } from 'http'
 import { Transform } from "readable-stream";
 import { BinaryLike, KeyObject } from 'crypto';
 import { Realm } from "prismarine-realms"
-import NodeRSA from 'node-rsa';
+import NodeRSA = require('node-rsa');
 
 type PromiseLike = Promise<void> | void
 
@@ -157,8 +157,21 @@ declare module 'minecraft-protocol' {
 		realms?: RealmsOptions
 		// 1.19+
 		disableChatSigning?: boolean
+		clientSettings?: ClientSettings
 		/** Pass custom client implementation if needed. */
 		Client?: Client
+	}
+
+	export interface ClientSettings {
+		locale?: string
+		viewDistance?: number
+		chatFlags?: 0 | 1 | 2
+		chatColors?: boolean
+		skinParts?: number
+		mainHand?: 0 | 1
+		particleStatus?: 'all' | 'decreased' | 'minimal'
+		enableTextFiltering?: boolean
+		enableServerListing?: boolean
 	}
 
 	export class Server extends EventEmitter {
