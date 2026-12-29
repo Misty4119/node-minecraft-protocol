@@ -59,6 +59,26 @@ for (const version of ['26.4.1']) {
   })
 }
 
+describe('26.4 protocol login options', () => {
+  it('defers compression until login options are applied for protocol 778 and 779', () => {
+    for (const [version, protocolVersion] of [['26.4', 778], ['26.4.1', 779]]) {
+      const client = new EventEmitter()
+      Object.assign(client, { version, protocolVersion, state: 'login' })
+      const writes = []
+      client.write = (name, params) => writes.push([name, params, client.compressionThreshold])
+      require('../src/client/play')(client, {})
+      require('../src/client/compress')(client, { protocolVersion })
+
+      client.emit('compress', { threshold: 256 })
+      assert.equal(client.compressionThreshold, undefined, `${version} should hold compression until login options apply`)
+
+      client.emit('success', { username: 'Player', uuid: '00000000-0000-0000-0000-000000000001', options: 2 })
+      assert.equal(client.compressionThreshold, 256, `${version} should activate compression after login options apply`)
+      assert.deepEqual(writes.map(([name]) => name), ['login_acknowledged', 'settings'])
+    }
+  })
+})
+
 describe('26.4.1 connection', () => {
   it('encodes signed VarLong metadata and game ticks beyond 32 bits', () => {
     const [read, write, sizeOf] = minecraft.varlong
@@ -93,6 +113,29 @@ describe('26.4.1 connection', () => {
     assert.deepEqual(writes, [['login_acknowledged', 'login', undefined], ['settings', 'configuration', 256]])
   })
 
+  it('sends a serializable particle status when entering configuration', () => {
+    for (const [version, clientSettings, expected] of [
+      ['1.21.3', {}, 'all'],
+      ['26.4.1', {}, 'all'],
+      ['26.4.1', { particleStatus: 'minimal' }, 'minimal']
+    ]) {
+      const client = new EventEmitter()
+      Object.assign(client, { version, state: 'login' })
+      const serializer = createSerializer({ version, state: 'configuration', compiled: true, isServer: false })
+      const deserializer = createDeserializer({ version, state: 'configuration', compiled: true, isServer: true })
+      let settings
+      client.write = (name, params) => {
+        if (name === 'settings') {
+          const buffer = serializer.createPacketBuffer({ name, params })
+          settings = deserializer.parsePacketBuffer(buffer).data.params
+        }
+      }
+      require('../src/client/play')(client, { clientSettings })
+      client.emit('success', { username: 'Player', uuid: '00000000-0000-0000-0000-000000000001', options: 0 })
+      assert.equal(settings.particleStatus, expected, `${version} should use the configured particle status`)
+    }
+  })
+
   // Snapshots carry protocol numbers above every release, 21w07a is 1073741839.
   for (const [version, protocolVersion] of [['21w07a', 1073741839], ['26.2', 776], ['26.3', 777]]) {
     it(`keeps the old login exchange on ${version}`, async () => {
@@ -112,7 +155,7 @@ describe('26.4.1 connection', () => {
     })
   }
 
-  for (const [version, protocolVersion, threshold] of [['21w07a', 1073741839, 256], ['26.2', 776, 256], ['26.3', 777, 256], ['26.4.1', 779, undefined]]) {
+  for (const [version, protocolVersion, threshold] of [['21w07a', 1073741839, 256], ['26.2', 776, 256], ['26.3', 777, 256], ['26.4', 778, undefined], ['26.4.1', 779, undefined]]) {
     it(`sends the login success of ${version} with compression threshold ${threshold}`, () => {
       const { supportFeature } = require('minecraft-data')(version)
       const client = new EventEmitter()
