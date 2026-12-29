@@ -20,7 +20,7 @@ This repository's canonical README is this file. The root README.md is ignored a
 - [Contributor guide](../CONTRIBUTING.md)
 - [API reference](./API.md) and the [PrismarineJS contribution guide](https://github.com/PrismarineJS/prismarine-contribute)
 
-The source tree supports Java 26.2 (protocol 776) and 26.3 (protocol 777), with 26.3 as the default. The current published npm package is 1.68.0 and predates these source changes, so installing it alone does not provide 26.2/26.3 support. CI builds `minecraft-data` merge `1d37505b338710f2f347aa00efaa48a054754b19` through `node-minecraft-data` before running the supported-version matrix. Local cross-repository validation uses the sibling PrismarineJS checkouts described in [CONTEXT.md](../CONTEXT.md).
+The source tree supports Java 26.2 (protocol 776), 26.3 (protocol 777), and 26.4.1 (protocol 779), with 26.4.1 as the default. The current published npm package is 1.68.0 and predates these source changes, so installing it alone does not provide support for those versions. CI prepares an exact `minecraft-data` runtime before running the supported-version matrix. Local cross-repository validation uses the sibling PrismarineJS checkouts described in [CONTEXT.md](../CONTEXT.md).
 
 ### Development
 
@@ -40,7 +40,7 @@ Protocol schemas and version metadata come from minecraft-data. Keep `src/versio
    1.15 (1.15, 1.15.1, 1.15.2), 1.16 (20w13b, 20w14a, 1.16-rc1, 1.16, 1.16.1, 1.16.2, 1.16.3, 1.16.4, 1.16.5),
    1.17 (21w07a, 1.17, 1.17.1), 1.18 (1.18, 1.18.1 and 1.18.2),
    1.19 (1.19, 1.19.1, 1.19.2, 1.19.3, 1.19.4), 1.20 (1.20, 1.20.1, 1.20.2, 1.20.3, 1.20.4, 1.20.5, 1.20.6),
-   1.21, 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.8, 1.21.9, 1.21.11, 26.2, 26.3
+   1.21, 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.8, 1.21.9, 1.21.11, 26.2, 26.3, 26.4.1
 <!--add_next_version_above-->
 
  * Parses all packets and emits events with packet fields as JavaScript

@@ -34,4 +34,4 @@ Before handoff, run git diff --check, review supported-version changes, and chec
 
 ## Reproducing this fork's release work
 
-The 26.2/26.3 commits are newer than the current published npm package. npm install in an isolated clone resolves published dependencies and does not by itself reproduce this source tree. For the validated setup, keep sibling checkouts at ../minecraft-data, prismarine-chunk, prismarine-item, prismarine-physics, and mineflayer-master as described by the consuming repository.
+The 26.2/26.3/26.4.1 commits are newer than the current published npm package. npm install in an isolated clone resolves published dependencies and does not by itself reproduce this source tree. For the validated setup, keep sibling checkouts at ../minecraft-data, prismarine-chunk, prismarine-item, prismarine-physics, and mineflayer-master as described by the consuming repository.

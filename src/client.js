@@ -212,15 +212,16 @@ class Client extends EventEmitter {
   }
 
   setEncryption (sharedSecret) {
-    if (this.cipher != null) { this.emit('error', new Error('Set encryption twice!')) }
-    this.cipher = createCipher(sharedSecret)
-    this.cipher.on('error', (err) => this.emit('error', err))
-    this.framer.unpipe(this.socket)
-    this.framer.pipe(this.cipher).pipe(this.socket)
-    this.decipher = createDecipher(sharedSecret)
-    this.decipher.on('error', (err) => this.emit('error', err))
-    this.socket.unpipe(this.splitter)
-    this.socket.pipe(this.decipher).pipe(this.splitter)
+    if (this.cipher != null) this.emit('error', new Error('Set encryption twice!'))
+    applyEncryptionStreams(this, createCipher(sharedSecret), createDecipher(sharedSecret))
+  }
+
+  setEncryptionStreams (cipher, decipher) {
+    if (this.cipher != null) {
+      this.emit('error', new Error('Set encryption twice!'))
+      return
+    }
+    applyEncryptionStreams(this, cipher, decipher)
   }
 
   setCompressionThreshold (threshold) {
@@ -270,6 +271,17 @@ class Client extends EventEmitter {
     require('./client/tcp_dns')(this, options)
     options.connect(this)
   }
+}
+
+function applyEncryptionStreams (client, cipher, decipher) {
+  client.cipher = cipher
+  client.cipher.on('error', (err) => client.emit('error', err))
+  client.framer.unpipe(client.socket)
+  client.framer.pipe(client.cipher).pipe(client.socket)
+  client.decipher = decipher
+  client.decipher.on('error', (err) => client.emit('error', err))
+  client.socket.unpipe(client.splitter)
+  client.socket.pipe(client.decipher).pipe(client.splitter)
 }
 
 module.exports = Client

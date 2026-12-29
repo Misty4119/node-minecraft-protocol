@@ -5,9 +5,10 @@ const minecraftProtocol = require('../')
 const minecraftDatatypes = require('../src/datatypes/minecraft')
 
 describe('Minecraft Java 26.3 protocol support', function () {
-  it('advertises 26.3 as its latest supported default version', function () {
+  it('preserves 26.3 support and defaults to 26.4.1', function () {
     assert.ok(minecraftProtocol.supportedVersions.includes('26.3'))
-    assert.strictEqual(minecraftProtocol.defaultVersion, '26.3')
+    assert.ok(minecraftProtocol.supportedVersions.includes('26.4.1'))
+    assert.strictEqual(minecraftProtocol.defaultVersion, '26.4.1')
   })
 
   it('round-trips legacy and stepped entity movement deltas', function () {

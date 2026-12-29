@@ -6,7 +6,7 @@ minecraft-protocol parses data received from remote servers and exposes authenti
 
 ## Supported versions
 
-There is no formal long-term security-support matrix for this fork. Security triage starts with the current master branch and the latest published package. The protocol compatibility list in src/version.js remains the compatibility target; older Minecraft versions are not a promise of separate security maintenance. Java 26.2 (protocol 776) and 26.3 (protocol 777) are current version-specific targets, with 26.3 as the default.
+There is no formal long-term security-support matrix for this fork. Security triage starts with the current master branch and the latest published package. The protocol compatibility list in src/version.js remains the compatibility target; older Minecraft versions are not a promise of separate security maintenance. Java 26.2 (protocol 776), 26.3 (protocol 777), and 26.4.1 (protocol 779) are current version-specific targets, with 26.4.1 as the default.
 
 ## Reporting a vulnerability
 

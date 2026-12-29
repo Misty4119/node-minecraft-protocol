@@ -4,7 +4,7 @@
 
 This repository publishes the CommonJS package minecraft-protocol (version 1.68.0 in the current tree). It parses and serializes Minecraft packets and provides client/server transports, authentication helpers, encryption, compression, and protocol debugging. The package entry point is src/index.js and declarations are in src/index.d.ts. Node.js 22 or newer is required by package.json.
 
-The current default protocol version is 26.3. The supported list, including legacy versions back to 1.7, is the exact list in src/version.js. Do not infer support from a README table alone.
+The current default protocol version is 26.4.1. The supported list, including legacy versions back to 1.7, is the exact list in src/version.js. Do not infer support from a README table alone.
 
 ## Source map
 
@@ -24,11 +24,11 @@ minecraft-data supplies packet schema and registry metadata. node-minecraft-prot
 
 A protocol edit can affect all state transitions (handshaking, status, login, configuration, and play), both directions, compression on/off, and older versions. Keep a change local to the capability that differs and use feature checks or explicit version gates rather than changing legacy behavior globally.
 
-Java 26.2 uses protocol 776 and Java 26.3 uses protocol 777 in the current data corpus. 26.3 is the default version. The 26.3 entityDelta type supports legacy and stepped movement deltas; its packet definitions and tests are version-specific.
+Java 26.2 uses protocol 776, Java 26.3 uses protocol 777, and Java 26.4.1 uses protocol 779 in the current data corpus. 26.4.1 is the default version. The 26.3 entityDelta type supports legacy and stepped movement deltas; its packet definitions and tests are version-specific. Java 26.4.1 adds login option negotiation and a separate entity movement codec, with version-gated packet definitions and tests.
 
 ## Testing model
 
-The Mocha suite includes packet and cycle round trips, client/server integration, version-specific 26.3 coverage, packet-size limits, and authentication-related paths. Run npm test for the complete lint-plus-Mocha check. Use npm run mochaTest with a focused grep when iterating on one area. Avoid external accounts in tests; use offline fixtures or local servers where possible.
+The Mocha suite includes packet and cycle round trips, client/server integration, version-specific 26.3 and 26.4.1 coverage, packet-size limits, and authentication-related paths. Run npm test for the complete lint-plus-Mocha check. Use npm run mochaTest with a focused grep when iterating on one area. Avoid external accounts in tests; use offline fixtures or local servers where possible.
 
 ## Generated and external files
 
@@ -45,4 +45,4 @@ mineflayer uses this package for bot connections and local development links may
 
 ## Published versus local source
 
-The current source includes 26.2 and 26.3 changes after the published 1.68.0 release. A standalone npm install therefore cannot be used as evidence for this fork's latest protocol behavior. Mineflayer validation uses adjacent sibling checkouts and its vendor/minecraft-data snapshot; record those commits when reproducing a result.
+The current source includes 26.2, 26.3, and 26.4.1 changes after the published 1.68.0 release. A standalone npm install therefore cannot be used as evidence for this fork's latest protocol behavior. Mineflayer validation uses adjacent sibling checkouts and its vendor/minecraft-data snapshot; record those commits when reproducing a result.
