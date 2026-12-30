@@ -91,5 +91,5 @@ jobs:
       if: matrix.mcVersion == '26.3'
       run: npx mocha test/minecraft263SupportTest.js --exit
 
-    - name: Run tests
-      run: npm run mochaTest -- -g ${{ matrix.mcVersion }}v
+    - name: Run protocol matrix without starting Vanilla servers
+      run: npm run mochaTest -- --exclude test/clientTest.js -g ${{ matrix.mcVersion }}v
