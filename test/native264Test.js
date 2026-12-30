@@ -59,6 +59,26 @@ for (const version of ['26.4.1']) {
   })
 }
 
+describe('26.4 protocol login options', () => {
+  it('defers compression until login options are applied for protocol 778 and 779', () => {
+    for (const [version, protocolVersion] of [['26.4', 778], ['26.4.1', 779]]) {
+      const client = new EventEmitter()
+      Object.assign(client, { version, protocolVersion, state: 'login' })
+      const writes = []
+      client.write = (name, params) => writes.push([name, params, client.compressionThreshold])
+      require('../src/client/play')(client, {})
+      require('../src/client/compress')(client, { protocolVersion })
+
+      client.emit('compress', { threshold: 256 })
+      assert.equal(client.compressionThreshold, undefined, `${version} should hold compression until login options apply`)
+
+      client.emit('success', { username: 'Player', uuid: '00000000-0000-0000-0000-000000000001', options: 2 })
+      assert.equal(client.compressionThreshold, 256, `${version} should activate compression after login options apply`)
+      assert.deepEqual(writes.map(([name]) => name), ['login_acknowledged', 'settings'])
+    }
+  })
+})
+
 describe('26.4.1 connection', () => {
   it('encodes signed VarLong metadata and game ticks beyond 32 bits', () => {
     const [read, write, sizeOf] = minecraft.varlong
@@ -93,6 +113,29 @@ describe('26.4.1 connection', () => {
     assert.deepEqual(writes, [['login_acknowledged', 'login', undefined], ['settings', 'configuration', 256]])
   })
 
+  it('sends a serializable particle status when entering configuration', () => {
+    for (const [version, clientSettings, expected] of [
+      ['1.21.3', {}, 'all'],
+      ['26.4.1', {}, 'all'],
+      ['26.4.1', { particleStatus: 'minimal' }, 'minimal']
+    ]) {
+      const client = new EventEmitter()
+      Object.assign(client, { version, state: 'login' })
+      const serializer = createSerializer({ version, state: 'configuration', compiled: true, isServer: false })
+      const deserializer = createDeserializer({ version, state: 'configuration', compiled: true, isServer: true })
+      let settings
+      client.write = (name, params) => {
+        if (name === 'settings') {
+          const buffer = serializer.createPacketBuffer({ name, params })
+          settings = deserializer.parsePacketBuffer(buffer).data.params
+        }
+      }
+      require('../src/client/play')(client, { clientSettings })
+      client.emit('success', { username: 'Player', uuid: '00000000-0000-0000-0000-000000000001', options: 0 })
+      assert.equal(settings.particleStatus, expected, `${version} should use the configured particle status`)
+    }
+  })
+
   // Snapshots carry protocol numbers above every release, 21w07a is 1073741839.
   for (const [version, protocolVersion] of [['21w07a', 1073741839], ['26.2', 776], ['26.3', 777]]) {
     it(`keeps the old login exchange on ${version}`, async () => {
@@ -112,41 +155,56 @@ describe('26.4.1 connection', () => {
     })
   }
 
-  for (const [version, protocolVersion, threshold] of [['21w07a', 1073741839, 256], ['26.2', 776, 256], ['26.3', 777, 256], ['26.4.1', 779, undefined]]) {
+  for (const [version, protocolVersion, threshold] of [['21w07a', 1073741839, 256], ['26.2', 776, 256], ['26.3', 777, 256], ['26.4', 778, undefined], ['26.4.1', 779, undefined]]) {
     it(`sends the login success of ${version} with compression threshold ${threshold}`, () => {
       const { supportFeature } = require('minecraft-data')(version)
       const client = new EventEmitter()
       Object.assign(client, { version, protocolVersion, supportFeature, registerChannel () {} })
       const writes = []
-      client.write = (name) => writes.push([name, client.compressionThreshold])
+      client.write = (name, params) => writes.push({ name, params, compressionThreshold: client.compressionThreshold })
       const server = { onlineModeExceptions: {}, playerCount: 0, emit () {} }
       require('../src/server/login')(client, server, { 'online-mode': false, kickTimeout: 1000 })
       client.emit('login_start', { username: 'Player' })
+      assert.deepEqual(writes.slice(0, 2).map(({ name, compressionThreshold }) => [name, compressionThreshold]), [['compress', undefined], ['success', threshold]])
+      const success = writes[1].params
+      if (threshold === undefined) {
+        assert.equal(success.options, 2, `${version} should request login compression options`)
+        const serializer = createSerializer({ version, state: 'login', compiled: true, isServer: true })
+        const deserializer = createDeserializer({ version, state: 'login', compiled: true, isServer: false })
+        const encoded = serializer.createPacketBuffer({ name: 'success', params: success })
+        const decoded = deserializer.parsePacketBuffer(encoded).data.params
+        assert.equal(decoded.options, 2, `${version} success options should survive protocol encoding`)
+        client.emit('login_acknowledged')
+        assert.equal(client.compressionThreshold, 256, `${version} should enable compression after acknowledgement`)
+      } else {
+        assert.equal(success.options, undefined, `${version} should keep the legacy login exchange`)
+      }
       client.emit('end')
-      assert.deepEqual(writes.slice(0, 2), [['compress', undefined], ['success', threshold]])
     })
   }
 
-  it('acknowledges an X25519 key exchange before activating encryption', () => {
-    const serverPair = require('../src/transforms/sessionKeys').keyPair()
-    const client = new EventEmitter()
-    Object.assign(client, { version: '26.4.1', username: 'Player' })
-    const writes = []
-    client.write = (name, params) => writes.push({ name, params, encrypted: !!client.cipher })
-    client.setEncryptionStreams = (cipher, decipher) => Object.assign(client, { cipher, decipher })
-    require('../src/client/encrypt')(client, { protocolVersion: 779 })
-    require('../src/client/play')(client, {})
-    client.emit('encryption_begin', { publicKey: serverPair.publicKey, serverId: 'server', salt: 42n, shouldAuthenticate: false })
-    assert.equal(writes[0].name, 'encryption_begin')
-    const { publicKey, signature } = writes[0].params
-    const server = sessionKeys(serverPair, serverPair.publicKey, publicKey, 'server', 'Player', 42n, 779, false, true)
-    assert.deepEqual(signature, server.signature)
-    client.emit('apply_options', { options: 1 })
-    assert.deepEqual(writes[1], { name: 'options_applied', params: {}, encrypted: false })
-    const cleartext = Buffer.from('login')
-    assert.deepEqual(server.decipher.update(client.cipher.update(cleartext)), cleartext)
-    assert.deepEqual(client.decipher.update(server.cipher.update(cleartext)), cleartext)
-  })
+  for (const [version, protocolVersion] of [['26.4', 778], ['26.4.1', 779]]) {
+    it(`acknowledges an X25519 key exchange before activating encryption on ${version}`, () => {
+      const serverPair = require('../src/transforms/sessionKeys').keyPair()
+      const client = new EventEmitter()
+      Object.assign(client, { version, username: 'Player' })
+      const writes = []
+      client.write = (name, params) => writes.push({ name, params, encrypted: !!client.cipher })
+      client.setEncryptionStreams = (cipher, decipher) => Object.assign(client, { cipher, decipher })
+      require('../src/client/encrypt')(client, { protocolVersion })
+      require('../src/client/play')(client, {})
+      client.emit('encryption_begin', { publicKey: serverPair.publicKey, serverId: 'server', salt: 42n, shouldAuthenticate: false })
+      assert.equal(writes[0].name, 'encryption_begin')
+      const { publicKey, signature } = writes[0].params
+      const server = sessionKeys(serverPair, serverPair.publicKey, publicKey, 'server', 'Player', 42n, protocolVersion, false, true)
+      assert.deepEqual(signature, server.signature)
+      client.emit('apply_options', { options: 1 })
+      assert.deepEqual(writes[1], { name: 'options_applied', params: {}, encrypted: false })
+      const cleartext = Buffer.from('login')
+      assert.deepEqual(server.decipher.update(client.cipher.update(cleartext)), cleartext)
+      assert.deepEqual(client.decipher.update(server.cipher.update(cleartext)), cleartext)
+    })
+  }
 
   it('matches the upstream protocol 778 session-key reference vector', () => {
     // RFC 7748 section 6.1 X25519 keys. Expected digests and ciphertext

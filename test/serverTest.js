@@ -82,21 +82,30 @@ for (const supportedVersion of mc.supportedVersions) {
 
   function sendBroadcastMessage (server, clients, message, sender) {
     if (mcData.supportFeature('signedChat')) {
+      const nbtComponent = (text) => ({
+        type: 'compound',
+        name: '',
+        value: { text: { type: 'string', value: text } }
+      })
+      const useNbtComponents = mcData.supportFeature('chatPacketsUseNbtComponents')
+      const senderName = sender || '0'
       server.writeToClients(clients, 'player_chat', {
         globalIndex: nextChatIndex++, // 1.21.5+
+        index: 0,
         plainMessage: message,
         signedChatContent: '',
-        unsignedChatContent: JSON.stringify({ text: message }),
+        unsignedChatContent: useNbtComponents ? nbtComponent(message) : JSON.stringify({ text: message }),
         type: mcData.supportFeature('chatTypeIsHolder') ? { chatType: 1 } : 0,
         senderUuid: 'd3527a0b-bc03-45d5-a878-2aafdd8c8a43', // random
-        senderName: JSON.stringify({ text: sender }),
+        senderName: JSON.stringify({ text: senderName }),
         senderTeam: undefined,
         timestamp: Date.now(),
         salt: 0n,
         signature: mcData.supportFeature('useChatSessions') ? undefined : Buffer.alloc(0),
         previousMessages: [],
         filterType: 0,
-        networkName: JSON.stringify({ text: sender })
+        networkName: useNbtComponents ? nbtComponent(senderName) : JSON.stringify({ text: senderName }),
+        networkTargetName: undefined
       })
     } else {
       server.writeToClients(clients, 'chat', { message: JSON.stringify({ text: message }), position: 0, sender: sender || '0' })

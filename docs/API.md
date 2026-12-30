@@ -156,6 +156,7 @@ Returns a `Client` instance and perform login.
    * chatColors : whether chat colors are enabled, default `true`
    * skinParts : displayed skin parts bitmask, default `127`
    * mainHand : `0` = left, `1` = right, default `1`
+   * particleStatus : `'all'`, `'decreased'` or `'minimal'`, default `'all'`
    * enableTextFiltering : default `false`
    * enableServerListing : whether the player appears in server status player samples, default `true`
  * realms : An object which should contain one of the following properties: `realmId` or `pickRealm`. When defined will attempt to join a Realm without needing to specify host/port. **The authenticated account must either own the Realm or have been invited to it**

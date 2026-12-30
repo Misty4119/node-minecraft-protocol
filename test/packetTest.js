@@ -57,6 +57,32 @@ const nbtValue = {
 }
 
 function getFixedPacketPayload (version, packetName) {
+  if (packetName === 'declare_commands' && version.minecraftVersion === '26.4.1') {
+    // 26.4.1 names the built-in Brigadier parsers in the minecraft namespace.
+    return {
+      nodes: [{
+        ...values.command_node,
+        extraNodeData: {
+          ...values.command_node.extraNodeData,
+          parser: 'minecraft:double',
+          suggestionType: { type: 'minecraft:summonable_entities' }
+        }
+      }],
+      rootIndex: 0
+    }
+  }
+  if (packetName === 'explosion' && version.majorVersion === '26.4') {
+    // 26.4 carries full Particle values in explosion particle entries.
+    const particle = { type: 'happy_villager' }
+    return {
+      center: { x: 0, y: 0, z: 0 },
+      radius: 2,
+      blockCount: 0,
+      explosionParticle: particle,
+      sound: { soundId: 1 },
+      blockParticles: [{ data: { particle, scaling: 1, speed: 1 }, weight: 1 }]
+    }
+  }
   if (packetName === 'sync_entity_position' && version.majorVersion === '26.4') {
     // 26.4.1: the position is a PositionPath (linear | stepped) behind an anonymous switch
     return { entityId: 7, positionType: 'linear', x: 1.5, y: 64, z: -3.25, yaw: 90, pitch: 10, headYaw: 45, onGround: true }
@@ -412,7 +438,10 @@ const values = {
     particleId: 0,
     data: null
   },
-  Particle: {},
+  // 26.x serializes Particle as a mapped type discriminator. An empty value
+  // used to leak through the mapper; the strict ProtoDef encoder requires a
+  // real discriminator even when the selected particle has no extra data.
+  Particle: { type: 'angry_villager' },
   SpawnInfo: {
     dimension: 0,
     name: 'minecraft:overworld',
@@ -536,6 +565,21 @@ function getValue (_type, packet) {
     throw new Error('No value for type ' + fieldInfo.type)
   }
 }
+
+describe('Minecraft 26.4 explosion packet fixture', function () {
+  it('round trips full Particle values in block particle entries', function () {
+    const mcData = require('minecraft-data')('26.4')
+    const packetInfo = mcData.protocol.play.toClient.types.packet_explosion
+    const options = { state: 'play', version: mcData.version.minecraftVersion }
+    const params = getFixedPacketPayload(mcData.version, 'explosion') || getValue(packetInfo, {})
+    const serializer = mc.createSerializer({ ...options, isServer: true })
+    const wire = serializer.createPacketBuffer({ name: 'explosion', params })
+    const deserializer = mc.createDeserializer({ ...options, isServer: false })
+    const result = deserializer.parsePacketBuffer(Buffer.from(wire))
+
+    assert.strictEqual(result.data.params.blockParticles[0].data.particle.type, 'happy_villager')
+  })
+})
 
 for (const supportedVersion of mc.supportedVersions) {
   let PORT

@@ -7,6 +7,7 @@ const path = require('path')
 const assert = require('power-assert')
 const util = require('util')
 const applyClientHelpers = require('./common/clientHelpers')
+const { getServerTestVersions } = require('./common/serverVersionGuard')
 const download = util.promisify(require('minecraft-wrap').download)
 const { getPort } = require('./common/util')
 
@@ -14,8 +15,9 @@ const SURVIVE_TIME = 10000
 const MC_SERVER_PATH = path.join(__dirname, 'server')
 
 const Wrap = require('minecraft-wrap').Wrap
+const serverTestVersions = getServerTestVersions(process.env.MC_TEST_VERSIONS, mc.supportedVersions)
 
-for (const supportedVersion of mc.supportedVersions) {
+for (const supportedVersion of serverTestVersions) {
   let PORT = null
   const mcData = require('minecraft-data')(supportedVersion)
   const version = mcData.version
