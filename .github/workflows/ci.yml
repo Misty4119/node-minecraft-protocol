@@ -68,13 +68,13 @@ jobs:
         ref: 308134a8020139d49ceb851c97713ae15b745192
         submodules: recursive
         path: node-mcdata
-    - name: Replace its data submodule with the T01 merge
+    - name: Replace its data submodule with the 26.4.1 Fork data
       run: rm -rf node-mcdata/minecraft-data
-    - name: Check out T01 minecraft-data merge
+    - name: Check out 26.4.1 minecraft-data Fork
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: Misty4119/minecraft-data
-        ref: 1d37505b338710f2f347aa00efaa48a054754b19
+        ref: e8642af14b25647a323fe69271f7324c659674d9
         path: node-mcdata/minecraft-data
     - name: Prepare exact minecraft-data runtime
       run: |
